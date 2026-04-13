@@ -1,5 +1,6 @@
 # bot.py — French Learning Coach with full persistent memory
 
+import os
 import logging
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -24,7 +25,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-BOT_TOKEN = "8745638145:AAF9Fr2yWxBEYVdjMy_BCzFDGsM_nLvc8xo"
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "8745638145:AAF9Fr2yWxBEYVdjMy_BCzFDGsM_nLvc8xo")
 
 
 # ─── Safe send helpers ────────────────────────────────────────────────────────
@@ -554,29 +555,41 @@ def start_health_server():
 
 
 def main():
-    # Start health check server in background thread (keeps Render happy)
-    health_thread = threading.Thread(target=start_health_server, daemon=True)
-    health_thread.start()
+    try:
+        # Start health check server in background thread (keeps Render happy)
+        health_thread = threading.Thread(target=start_health_server, daemon=True)
+        health_thread.start()
+        logger.info("Health check server thread started.")
 
-    db.init_db()
-    db._ensure_unique_topic_constraint()
+        import time
+        time.sleep(1)  # Give health server a moment to bind
 
-    app = Application.builder().token(BOT_TOKEN).post_init(post_init).build()
+        db.init_db()
+        db._ensure_unique_topic_constraint()
+        logger.info("Database initialized.")
 
-    app.add_handler(CommandHandler("start", start_command))
-    app.add_handler(CommandHandler("lesson", lesson_command))
-    app.add_handler(CommandHandler("practice", practice_command))
-    app.add_handler(CommandHandler("topics", topics_command))
-    app.add_handler(CommandHandler("test", test_command))
-    app.add_handler(CommandHandler("history", history_command))
-    app.add_handler(CommandHandler("setlevel", setlevel_command))
-    app.add_handler(CommandHandler("progress", progress_command))
-    app.add_handler(CommandHandler("help", help_command))
-    app.add_handler(CallbackQueryHandler(button_callback))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+        app = Application.builder().token(BOT_TOKEN).post_init(post_init).build()
 
-    logger.info("🇫🇷 French Learning Coach bot starting...")
-    app.run_polling(allowed_updates=Update.ALL_TYPES)
+        app.add_handler(CommandHandler("start", start_command))
+        app.add_handler(CommandHandler("lesson", lesson_command))
+        app.add_handler(CommandHandler("practice", practice_command))
+        app.add_handler(CommandHandler("topics", topics_command))
+        app.add_handler(CommandHandler("test", test_command))
+        app.add_handler(CommandHandler("history", history_command))
+        app.add_handler(CommandHandler("setlevel", setlevel_command))
+        app.add_handler(CommandHandler("progress", progress_command))
+        app.add_handler(CommandHandler("help", help_command))
+        app.add_handler(CallbackQueryHandler(button_callback))
+        app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+
+        logger.info("🇫🇷 French Learning Coach bot starting...")
+        app.run_polling(allowed_updates=Update.ALL_TYPES, drop_pending_updates=True)
+    except Exception as e:
+        logger.error(f"Fatal error: {e}", exc_info=True)
+        # Keep the health server alive so Render doesn't kill the container
+        import time
+        while True:
+            time.sleep(60)
 
 
 if __name__ == "__main__":

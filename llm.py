@@ -1,8 +1,9 @@
 # llm.py — Gemini API integration with full memory context
 
+import os
 import requests
 
-GEMINI_API_KEY = "AIzaSyDKRx6wTB5yAMyjcJ1h37C1bgwgOEaFmtY"
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "AIzaSyDKRx6wTB5yAMyjcJ1h37C1bgwgOEaFmtY")
 
 SYSTEM_PROMPT = """You are an expert French language coach specializing in helping students prepare for the TCF Canada exam.
 You are encouraging, clear, and pedagogically effective.
