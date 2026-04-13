@@ -1,0 +1,17 @@
+[Unit]
+Description=French Learning Coach Telegram Bot
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/french_bot
+ExecStart=/usr/bin/python3 /home/ubuntu/french_bot/bot.py
+Restart=always
+RestartSec=10
+StandardOutput=append:/home/ubuntu/french_bot/bot.log
+StandardError=append:/home/ubuntu/french_bot/bot.log
+
+[Install]
+WantedBy=multi-user.target

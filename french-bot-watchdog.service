@@ -1,0 +1,14 @@
+[Unit]
+Description=French Bot Watchdog — keeps bot alive 24/7
+After=network.target french-bot.service
+Wants=french-bot.service
+
+[Service]
+Type=simple
+User=root
+ExecStart=/bin/bash /home/ubuntu/french_bot/watchdog.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

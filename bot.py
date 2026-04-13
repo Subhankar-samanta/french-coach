@@ -1,6 +1,8 @@
 # bot.py — French Learning Coach with full persistent memory
 
 import logging
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
     Application,
@@ -533,7 +535,29 @@ async def post_init(application: Application):
     logger.info("Bot command menu set successfully.")
 
 
+# ─── Health check server for Render ───────────────────────────────────────────
+
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header('Content-type', 'text/plain')
+        self.end_headers()
+        self.wfile.write(b'French Coach Bot is running!')
+    def log_message(self, format, *args):
+        pass  # Suppress health check logs
+
+def start_health_server():
+    port = int(__import__('os').environ.get('PORT', 10000))
+    server = HTTPServer(('0.0.0.0', port), HealthHandler)
+    logger.info(f'Health check server running on port {port}')
+    server.serve_forever()
+
+
 def main():
+    # Start health check server in background thread (keeps Render happy)
+    health_thread = threading.Thread(target=start_health_server, daemon=True)
+    health_thread.start()
+
     db.init_db()
     db._ensure_unique_topic_constraint()
 
