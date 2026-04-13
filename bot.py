@@ -548,10 +548,24 @@ class HealthHandler(BaseHTTPRequestHandler):
         pass  # Suppress health check logs
 
 def start_health_server():
-    port = int(__import__('os').environ.get('PORT', 10000))
+    port = int(os.environ.get('PORT', 10000))
     server = HTTPServer(('0.0.0.0', port), HealthHandler)
     logger.info(f'Health check server running on port {port}')
     server.serve_forever()
+
+
+def keep_alive_pinger():
+    """Ping our own health endpoint every 4 minutes to prevent Render from spinning down."""
+    import time
+    import urllib.request
+    url = os.environ.get('RENDER_EXTERNAL_URL', 'https://french-coach-bot-v2.onrender.com')
+    while True:
+        time.sleep(240)  # 4 minutes
+        try:
+            urllib.request.urlopen(url, timeout=10)
+            logger.info('Keep-alive ping sent successfully.')
+        except Exception as e:
+            logger.warning(f'Keep-alive ping failed: {e}')
 
 
 def main():
@@ -560,6 +574,11 @@ def main():
         health_thread = threading.Thread(target=start_health_server, daemon=True)
         health_thread.start()
         logger.info("Health check server thread started.")
+
+        # Start keep-alive pinger to prevent Render spin-down
+        ping_thread = threading.Thread(target=keep_alive_pinger, daemon=True)
+        ping_thread.start()
+        logger.info("Keep-alive pinger thread started.")
 
         import time
         time.sleep(1)  # Give health server a moment to bind
